@@ -1,10 +1,10 @@
-ALIGHT MOTION TOOLS - DESAIN TIMELINE EDITOR
+ALIGHT MOTION TOOLS - UPDATE
 
-Yang berubah (hanya tampilan):
-- style.css: ditulis ulang. Panel putih dengan tab berbentuk klip timeline, playhead merah sebagai penanda mode aktif.
-- index.html: markup disederhanakan (tanpa bentuk melayang dan ticker), intro diganti playhead yang bergeser.
-- Label tombol di fitur.js dan script.js diubah dari huruf kapital ke huruf biasa.
-- visual-effects.js dihapus (efek tilt dan reveal tidak dipakai lagi).
+- Fitur AM PREM dihapus (tab, input, tombol, bantuan, kode, CSS).
+- Fitur cari (Link Video dan Judul Lagu) tidak lagi memanggil API langsung dari browser,
+  jadi tidak muncul "Failed to fetch". Panggilan lewat /api/am (Vercel Function).
+- /api/am mencoba API lama dulu, kalau gagal pakai jalur cadangan (tikwm) dan mengambil
+  link preset dari caption + komentar video.
+- Opsional: set env AM_API_BASE dan AM_API_KEY di Vercel kalau punya API sendiri.
 
-Logika aplikasi (API, pencarian, favorit, riwayat) tidak diubah.
-Buka index.html lewat hosting atau static server seperti sebelumnya.
+Deploy ulang ke Vercel agar folder api/ ikut terpasang (tidak jalan kalau dibuka lewat file:// biasa).

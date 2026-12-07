@@ -1,0 +1,3 @@
+{
+  "functions": { "api/am.js": { "maxDuration": 30 } }
+}

@@ -184,7 +184,7 @@
   function decorate(li) {
     if (li.dataset.fx) return;
     var a = li.querySelector("a:not(.btn-download)");
-    if (!a) return; // hasil Am Prem tidak punya link, jadi dilewati
+    if (!a) return;
     li.dataset.fx = "1";
 
     var href = a.getAttribute("href");
@@ -265,7 +265,6 @@
   searchBtn.addEventListener("click", function () {
     var tab = document.querySelector(".tab.active");
     var mode = tab ? tab.dataset.mode : "link";
-    if (mode === "amprem") return;
 
     var v = input.value.trim();
     if (!v) return;
@@ -295,7 +294,7 @@
       var dir = i > lastTab ? 1 : -1;
       lastTab = i;
       tabsEl.style.setProperty("--i", i); // playhead bergeser ke tab baru
-      ["defaultInput", "ampremInput"].forEach(function (id) {
+      ["defaultInput"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el.classList.contains("hidden")) return;
         el.style.setProperty("--dir", dir);

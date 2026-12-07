@@ -12,32 +12,28 @@ const videoBox = document.getElementById("videoContainer");
 const backBtn = document.getElementById("backBtn");
 const tabs = document.querySelectorAll(".tab");
 
-// Elemen untuk AM Prem
-const defaultInput = document.getElementById("defaultInput");
-const ampremInput = document.getElementById("ampremInput");
-const emailField = document.getElementById("emailField");
-const linkField = document.getElementById("linkField");
-const sendLinkBtn = document.getElementById("sendLinkBtn");
-
-const API_BASE = "https://api.synoxcloud.xyz";
-const API_KEY = "FREE";
+const API_BASE = "/api/am";
 
 let mode = "link";
 
 // ============================================
 // FETCH API BAWAAN
 // ============================================
-async function fetchAPI(endpoint, params = {}) {
-  const url = new URL(API_BASE + endpoint);
-  Object.keys(params).forEach(k => url.searchParams.append(k, params[k]));
-  url.searchParams.append("apikey", API_KEY);
+async function fetchAPI(action, params = {}) {
+  const url = new URL(API_BASE, location.origin);
+  url.searchParams.set("action", action);
+  Object.keys(params).forEach(k => url.searchParams.set(k, params[k]));
 
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const json = await res.json();
-  
-  if (!json.status) {
-    throw new Error(json.message || "API Error");
+  let res;
+  try {
+    res = await fetch(url, { cache: "no-store" });
+  } catch (e) {
+    throw new Error("Tidak bisa terhubung ke server. Cek internet, lalu coba lagi.");
+  }
+  let json = null;
+  try { json = await res.json(); } catch (e) {}
+  if (!res.ok || !json || !json.status) {
+    throw new Error((json && json.message) || ("Server error (HTTP " + res.status + ")"));
   }
   return json.result;
 }
@@ -52,22 +48,13 @@ tabs.forEach(t => {
     mode = t.dataset.mode;
     resetAll();
 
-    if (mode === "amprem") {
-      defaultInput.classList.add("hidden");
-      ampremInput.classList.remove("hidden");
-      searchBtn.innerText = "Klaim Premium";
-    } else {
-      ampremInput.classList.add("hidden");
-      defaultInput.classList.remove("hidden");
-      searchBtn.innerText = "Cari";
-
-      if (mode === "link") {
-        labelInput.innerText = "Masukan url tiktok";
-        inputField.placeholder = "https://vt.tiktok.com/...";
-      } else if (mode === "song") {
-        labelInput.innerText = "Ketik judul lagu / keyword";
-        inputField.placeholder = "contoh: ku bukan superstar";
-      }
+    searchBtn.innerText = "Cari";
+    if (mode === "link") {
+      labelInput.innerText = "Masukan url tiktok";
+      inputField.placeholder = "https://vt.tiktok.com/...";
+    } else if (mode === "song") {
+      labelInput.innerText = "Ketik judul lagu / keyword";
+      inputField.placeholder = "contoh: ku bukan superstar";
     }
   });
 });
@@ -84,76 +71,9 @@ backBtn.addEventListener("click", () => {
 });
 
 // ============================================
-// LOGIKA TOMBOL "KIRIM MAGIC LINK" (AM PREM)
-// ============================================
-sendLinkBtn.addEventListener("click", async () => {
-  const email = emailField.value.trim();
-  if (!email) { alert("Isi email Alight Motion dulu!"); return; }
-
-  const originalText = sendLinkBtn.innerText;
-  sendLinkBtn.disabled = true;
-  sendLinkBtn.innerText = "Mengirim...";
-  
-  try {
-    const url = `https://api.iroha-api.web.id/v1/amprem?step=send&email=${encodeURIComponent(email)}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    
-    alert("Magic link berhasil dikirim ke email! Cek inbox/spam email kamu, lalu copy link verifikasinya ke kolom bawah.");
-    linkField.focus();
-
-  } catch (e) {
-    alert("Gagal kirim magic link: " + e.message);
-  } finally {
-    sendLinkBtn.disabled = false;
-    sendLinkBtn.innerText = originalText;
-  }
-});
-
-// ============================================
-// TOMBOL CARI / KLAIM PREMIUM
+// TOMBOL CARI
 // ============================================
 searchBtn.addEventListener("click", async () => {
-  // Logika AM Prem
-  if (mode === "amprem") {
-    const email = emailField.value.trim();
-    const link = linkField.value.trim();
-
-    if (!email) { alert("Isi email Alight Motion dulu cuy!"); return; }
-    if (!link) { alert("Masukan Magic Link verifikasi yang udah dikirim ke email kamu dulu!"); return; }
-
-    resetAll();
-    loading.classList.remove("hidden");
-    searchBtn.disabled = true;
-    searchBtn.innerText = "Memproses...";
-
-    try {
-      const url = `https://api.iroha-api.web.id/v1/amprem?step=unlock&email=${encodeURIComponent(email)}&link=${encodeURIComponent(link)}`;
-      const res = await fetch(url);
-      const data = await res.json();
-
-      resultArea.classList.remove("hidden");
-      videoBox.innerHTML = ""; 
-      
-      linkList.innerHTML = `
-        <li class="drive" style="border-left-color: #00bfff; background: rgba(224, 242, 254, 0.6);">
-          <span class="link-label">Status Klaim Premium</span>
-          <pre style="white-space: pre-wrap; font-size: 11px; margin: 0; color: #0056b3;">${JSON.stringify(data, null, 2)}</pre>
-        </li>
-      `;
-
-    } catch (e) {
-      resultArea.classList.remove("hidden");
-      errorMsg.classList.remove("hidden");
-      errorMsg.innerText = "ERROR API: " + e.message;
-    } finally {
-      loading.classList.add("hidden");
-      searchBtn.disabled = false;
-      searchBtn.innerText = "Klaim Premium";
-    }
-    return;
-  }
-
   // Logika Link Video / Judul Lagu
   const val = inputField.value.trim();
   if (!val) { alert("Isi dulu cuy!"); return; }
@@ -205,7 +125,7 @@ function resetAll() {
 // FITUR 1: LINK VIDEO (AM Preset Finder)
 // ============================================
 async function prosesLinkVideo(url, keepGrid = false) {
-  const data = await fetchAPI("/search/ampreset", { url });
+  const data = await fetchAPI("ampreset", { url });
   
   if (!keepGrid) gridArea.classList.add("hidden");
   resultArea.classList.remove("hidden");
@@ -219,7 +139,7 @@ async function prosesLinkVideo(url, keepGrid = false) {
 // ============================================
 async function cariLagu(keyword) {
   const query = `preset ${keyword}`;
-  const data = await fetchAPI("/search/tiktok", { q: query, count: 10 });
+  const data = await fetchAPI("search", { q: query, count: 10 });
   
   const videos = data.videos;
   if (!videos || videos.length === 0) {
